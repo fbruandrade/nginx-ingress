@@ -15,6 +15,7 @@ mesmo script que vai para a operação. **Harbor e microk8s continuam pendentes*
 | Docker Hub (multi-arch) | **Publicado** — `docker.io/fandrade/ingress-nginx-controller:v1.15.1-nginx1.30.9-r1` |
 | Teste no Docker Desktop: upgrade 1.30.7 → 1.30.9 baixando do Docker Hub | **Ok** — ver `docs/TESTE-DOCKER-DESKTOP.md` |
 | Teste no Docker Desktop: instalação nova de um segundo controller | **Ok** |
+| Scans de segurança (Trivy, Grype, gitleaks, ShellCheck, kube-linter, hadolint, PGP) | **Feitos** — `docs/SEGURANCA.md`. 0 CVEs de nginx/Alpine; 27 em dependências Go (corrigíveis no `-r2`) |
 | Pacote da operação | Pronto: `entrega/ingress-nginx-entrega.tgz` (gerado por `scripts/empacotar-entrega.sh`) |
 | Push no Harbor (`devops/ingress-nginx/*`) | **Pendente** |
 | Canary e upgrade no microk8s | **Pendente** |

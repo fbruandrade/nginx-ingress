@@ -1,0 +1,7 @@
+-- rootfs/Dockerfile
+-:36 DL3018 [1m[93mwarning[0m: Pin versions in apk add. Instead of `apk add <package>` use `apk add <package>=<version>`
+-:71 DL3018 [1m[93mwarning[0m: Pin versions in apk add. Instead of `apk add <package>` use `apk add <package>=<version>`
+-:81 DL3066 [92minfo[0m: Non-numeric user-id may not be resolvable by host system
+-- images/nginx/rootfs/Dockerfile
+-:18 DL3018 [1m[93mwarning[0m: Pin versions in apk add. Instead of `apk add <package>` use `apk add <package>=<version>`
+-:36 DL3018 [1m[93mwarning[0m: Pin versions in apk add. Instead of `apk add <package>` use `apk add <package>=<version>`

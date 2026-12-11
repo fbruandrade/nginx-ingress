@@ -27,3 +27,8 @@ tests-docker-desktop/entrega/
 .DS_Store
 *.bak
 .env
+
+# Relatórios de scan: grandes ou de arquivos locais (regeráveis com security/scan-*.sh)
+security/reports/render/
+security/reports/*oficial*
+security/reports/gitleaks-arquivos.json

@@ -19,7 +19,7 @@ if grep -q "test is successful" <<<"$out"; then ok "config válida e módulos ca
 
 docker run -d --name "$NAME" --platform "$PLAT" --entrypoint nginx -v "$TMP":/smoke:ro \
   -p 18080:8080 -p 18443:8443 -p 18444:8444 "$IMG" -c /smoke/nginx-smoke.conf >/dev/null
-for i in $(seq 1 20); do curl -s -o /dev/null http://127.0.0.1:18080/health && break; sleep 1; done
+for _ in $(seq 1 20); do curl -s -o /dev/null http://127.0.0.1:18080/health && break; sleep 1; done
 
 echo "== runtime"
 [[ "$(curl -s http://127.0.0.1:18080/health)" == "ok" ]] && ok "HTTP/1.1" || bad "HTTP/1.1" "sem resposta"
@@ -32,8 +32,8 @@ done
 lua="$(curl -s http://127.0.0.1:18080/lua)"
 if [[ -n "$lua" ]] && ! grep -qv '=ok$' <<<"$lua"; then ok "Lua do controller (util, lua_ingress, configuration, balancer, monitor)"; else bad "Lua" "$lua"; fi
 [[ "$(curl -s http://127.0.0.1:18080/njs)" == "njs-ok" ]] && ok "njs" || bad "njs" "sem resposta"
-curl -s -D- -o /dev/null -H 'Accept-Encoding: br' http://127.0.0.1:18080/br | grep -qi '^content-encoding: br' && ok "brotli" || bad "brotli" "sem content-encoding: br"
-curl -s -D- -o /dev/null http://127.0.0.1:18080/health | grep -qi '^x-smoke: headers-more' && ok "headers-more" || bad "headers-more" "header ausente"
+grep -qi '^content-encoding: br' <<<"$(curl -s -D- -o /dev/null -H 'Accept-Encoding: br' http://127.0.0.1:18080/br)" && ok "brotli" || bad "brotli" "sem content-encoding: br"
+grep -qi '^x-smoke: headers-more' <<<"$(curl -s -D- -o /dev/null http://127.0.0.1:18080/health)" && ok "headers-more" || bad "headers-more" "header ausente"
 [[ "$(curl -s -o /dev/null -w '%{http_code}' 'http://127.0.0.1:18080/waf?attack=evil')" == "403" ]] && ok "ModSecurity bloqueia (403)" || bad "ModSecurity" "não bloqueou"
 [[ "$(curl -s -o /dev/null -w '%{http_code}' 'http://127.0.0.1:18080/waf?attack=ok')" == "200" ]] && ok "ModSecurity permite tráfego legítimo" || bad "ModSecurity" "falso positivo"
 pp="$(curl -s --haproxy-protocol http://127.0.0.1:18444/)"

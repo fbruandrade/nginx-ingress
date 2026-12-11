@@ -52,6 +52,7 @@ save_state() { # chave valor
   printf '%s=%q\n' "$1" "$2" >> "$STATE_FILE.tmp"
   mv "$STATE_FILE.tmp" "$STATE_FILE"
 }
+# shellcheck source=/dev/null
 load_state() { [[ -f "$STATE_FILE" ]] && source "$STATE_FILE" || true; }
 
 need() { command -v "$1" >/dev/null 2>&1 || die "'$1' não encontrado no PATH"; }
@@ -232,7 +233,7 @@ cmd_diff() {
   [[ -f "$v/values-override.yaml" ]] || die "rode 'prepare' antes"
   local chart; chart="$(chart_args)"
   log "Chart: $chart"
-  if H plugin list 2>/dev/null | grep -q '^diff'; then
+  if grep -q '^diff' <<<"$(H plugin list 2>/dev/null)"; then
     # shellcheck disable=SC2086
     H -n "$NAMESPACE" diff upgrade "$RELEASE" $chart -f "$v/values-current.yaml" -f "$v/values-override.yaml" --reset-values --context 3 || true
   else
@@ -314,10 +315,10 @@ cmd_verify() {
   RELEASE="${RELEASE:?rode backup}"; NAMESPACE="${NAMESPACE:?rode backup}"
   local sel="app.kubernetes.io/instance=$RELEASE,app.kubernetes.io/component=controller"
   # espera o rollout terminar (pods antigos saírem) para não verificar um pod em encerramento
-  local dep i
+  local dep
   dep="$(K -n "$NAMESPACE" get deploy -l "$sel" -o jsonpath='{.items[0].metadata.name}')"
   [[ -n "$dep" ]] && K -n "$NAMESPACE" rollout status "deploy/$dep" --timeout=300s
-  for i in $(seq 1 60); do
+  for _ in $(seq 1 60); do
     [[ -z "$(K -n "$NAMESPACE" get pods -l "$sel" -o jsonpath='{.items[?(@.metadata.deletionTimestamp)].metadata.name}')" ]] && break
     sleep 3
   done

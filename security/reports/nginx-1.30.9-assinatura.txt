@@ -1,0 +1,4 @@
+gpg:                using RSA key 43387825DDB1BB97EC36BA5D007C8D7C15D87369
+gpg: Good signature from "Roman Arutyunyan <r.arutyunyan@f5.com>" [unknown]
+Primary key fingerprint: 4338 7825 DDB1 BB97 EC36  BA5D 007C 8D7C 15D8 7369
+ac9d2bdee6da1f98e12eedf25775048dab2ca2253a4979f54f0402eaaf414039  /d/nginx-1.30.9.tar.gz

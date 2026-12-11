@@ -1,0 +1,7 @@
+scripts/ingress-fork-upgrade.sh:55:49: warning: ShellCheck can't follow non-constant source. Use a directive to specify location. [SC1090]
+scripts/ingress-fork-upgrade.sh:235:34: warning: In pipefail mode, the exit code of grep -q/-m/-L is subject to a race. Use a non-pipe input like '< <(cmd)' or '<<<' instead. [SC2337]
+scripts/ingress-fork-upgrade.sh:320:3: warning: i appears unused. Verify use (or export if used externally). [SC2034]
+src/build.sh:61:59: warning: In pipefail mode, the exit code of grep -q/-m/-L is subject to a race. Use a non-pipe input like '< <(cmd)' or '<<<' instead. [SC2337]
+src/tests/smoke.sh:22:1: warning: i appears unused. Verify use (or export if used externally). [SC2034]
+src/tests/smoke.sh:35:79: warning: In pipefail mode, the exit code of grep -q/-m/-L is subject to a race. Use a non-pipe input like '< <(cmd)' or '<<<' instead. [SC2337]
+src/tests/smoke.sh:36:58: warning: In pipefail mode, the exit code of grep -q/-m/-L is subject to a race. Use a non-pipe input like '< <(cmd)' or '<<<' instead. [SC2337]

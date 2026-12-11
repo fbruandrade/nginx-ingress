@@ -58,7 +58,7 @@ controller() {
     && GOOS=linux ARCH="$ARCH" PKG=k8s.io/ingress-nginx TAG="$CTRL_TAG" \
        COMMIT_SHA="git-$(git rev-parse --short HEAD)-custom" \
        REPO_INFO="$(git config --get remote.origin.url)" bash build/build.sh )
-  file "$SRC/rootfs/bin/$ARCH/nginx-ingress-controller" | grep -q 'ELF 64-bit' || die "binário não é Linux ELF"
+  grep -q 'ELF 64-bit' <<<"$(file "$SRC/rootfs/bin/$ARCH/nginx-ingress-controller")" || die "binário não é Linux ELF"
   log "Montando imagem do controller ($CTRL_IMAGE)"
   docker image inspect "$BASE_IMAGE" >/dev/null 2>&1 || die "imagem base $BASE_IMAGE não existe; rode 'nginx-base'"
   docker build --platform "$PLATFORM" \

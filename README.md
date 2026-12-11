@@ -28,6 +28,7 @@ existente** com backup, diff e reversão automática, e para **instalar um contr
 - [Usar um registry interno (Harbor)](#usar-um-registry-interno-harbor)
 - [Construir a partir do código](#construir-a-partir-do-código)
 - [Testes](#testes)
+- [Segurança](#segurança)
 - [Estrutura do repositório](#estrutura-do-repositório)
 - [Riscos](#riscos)
 
@@ -180,6 +181,28 @@ Para uma versão nova do nginx, veja "Atualizar o nginx no futuro" em `src/READM
   (0 erros na primeira troca), atualização 1.30.7 → 1.30.9 baixando do Docker Hub, falha forçada com reversão automática,
   rollback, instalação de um segundo controller e testes funcionais (TLS, HTTP/2, rewrite, redirect, HSTS).
 
+## Segurança
+Scans de 2026-12-11 (relatório completo em [`docs/SEGURANCA.md`](docs/SEGURANCA.md), dados brutos em `security/reports/`):
+
+| Verificação | Build própria 1.30.9 | Oficial 1.15.1 (controle) |
+|---|---|---|
+| CVEs do nginx | **0** | 26 (7 críticas, incl. CVE-2026-123007) |
+| CVEs em pacotes Alpine (Trivy) | **0** | 295 |
+| CVEs em dependências Go do controller (Trivy) | 27, todas com correção (`x/net`, `x/text`, `x/sys`, `otel`, stdlib) | 168 |
+| Assinatura PGP do tarball do nginx | Válida | — |
+| Segredos no histórico git (gitleaks) | Nenhum | — |
+| Chart (Trivy config, kube-linter) | Igual ao chart oficial | — |
+
+- As "críticas" que o Grype aponta em gRPC são **falsos positivos**: são CVEs do gRPC-Go, e a imagem tem o gRPC C++ do Alpine.
+- **Próxima ação:** release `-r2` com as dependências Go atualizadas e Go 1.27.5 (ver o plano em `docs/SEGURANCA.md`).
+- A imagem não é assinada. O SBOM (CycloneDX) das duas arquiteturas está em `security/reports/sbom-controller-*.cdx.json`.
+
+Para repetir (as ferramentas rodam via Docker, nada é instalado):
+```bash
+security/scan-imagens.sh    # Trivy + Grype na imagem publicada e na oficial
+security/scan-repo.sh       # gitleaks, ShellCheck, Trivy config + kube-linter no chart, hadolint
+```
+
 ## Estrutura do repositório
 | Caminho | Conteúdo |
 |---|---|
@@ -189,8 +212,9 @@ Para uma versão nova do nginx, veja "Atualizar o nginx no futuro" em `src/READM
 | `scripts/publicar-harbor.sh` | Publica imagens (multi-arch) e chart (OCI) num Harbor |
 | `scripts/empacotar-entrega.sh` | Gera o pacote para o time de operações |
 | `src/` | Build: `preparar-fonte.sh`, `patches/`, `build.sh`, `tests/`, `dist/` (chart) |
+| `security/` | Scripts de scan (`scan-imagens.sh`, `scan-repo.sh`) e relatórios (`reports/`, inclui SBOM) |
 | `tests-docker-desktop/` | Manifests e script dos testes em cluster isolado |
-| `docs/` | `OPERACAO.md` (guia da operação), `STATUS.md`, `TESTE-DOCKER-DESKTOP.md`, `EXECUCAO.md` e `README.md` (histórico da avaliação) |
+| `docs/` | `OPERACAO.md` (guia da operação), `SEGURANCA.md` (relatório de scans), `STATUS.md`, `TESTE-DOCKER-DESKTOP.md`, `EXECUCAO.md` e `README.md` (histórico da avaliação) |
 
 Não versionados (ver `.gitignore`): backups e values gerados pelos scripts (podem conter dados sensíveis), o fonte do
 upstream (`src/ingress-nginx/`), tarballs de imagens, logs e o pacote gerado.
@@ -200,7 +224,8 @@ upstream (`src/ingress-nginx/`), tarballs de imagens, logs e o pacote gerado.
   próprio controller (Go, annotations) não são corrigidas aqui.
 - **Módulos fixados para nginx 1.27.1** (lua-nginx-module, njs, ModSecurity, OpenTelemetry, geoip2) rodando no 1.30.9:
   cobertos pelos testes, mas sem homologação longa em produção.
-- **Imagem não assinada.** Faça o scan (por exemplo, Trivy) e, se possível, copie a imagem para um registry interno.
+- **Imagem não assinada**, e há CVEs conhecidas nas dependências Go do controller (corrigíveis; ver [Segurança](#segurança)).
+  Rode `security/scan-imagens.sh` periodicamente e, se possível, copie a imagem para um registry interno.
 - **Salto de versão.** Se o seu cluster está num controller antigo (1.11, 1.12…), leia o changelog do upstream até a 1.15
   (annotations, defaults e flags mudaram) e teste em homologação.
 - Em cada troca de pod do controller, conexões em andamento podem falhar pontualmente (mesmo comportamento da imagem oficial).

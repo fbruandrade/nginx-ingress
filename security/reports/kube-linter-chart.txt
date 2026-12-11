@@ -1,0 +1,19 @@
+Error: found 8 lint errors
+KubeLinter 0.8.3
+
+/r/padrao.yaml: (object: ingress-nginx/ingress-nginx-controller apps/v1, Kind=Deployment) container "controller" does not expose port 10254 for the HTTPGet (check: liveness-port, remediation: Check which ports you've exposed and ensure they match what you have specified in the liveness probe.)
+
+/r/padrao.yaml: (object: ingress-nginx/ingress-nginx-controller apps/v1, Kind=Deployment) container "controller" does not have a read-only root file system (check: no-read-only-root-fs, remediation: Set readOnlyRootFilesystem to true in the container securityContext.)
+
+/r/padrao.yaml: (object: ingress-nginx/ingress-nginx-controller apps/v1, Kind=Deployment) container "controller" does not expose port 10254 for the HTTPGet (check: readiness-port, remediation: Check which ports you've exposed and ensure they match what you have specified in the readiness probe.)
+
+/r/padrao.yaml: (object: ingress-nginx/ingress-nginx-controller apps/v1, Kind=Deployment) container "controller" has memory limit 0 (check: unset-memory-requirements, remediation: Set memory limits for your container based on its requirements. Refer to https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/#requests-and-limits for details.)
+
+/r/padrao.yaml: (object: ingress-nginx/ingress-nginx-admission-create batch/v1, Kind=Job) container "create" has cpu request 0 (check: unset-cpu-requirements, remediation: Set CPU requests for your container based on its requirements. Refer to https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/#requests-and-limits for details.)
+
+/r/padrao.yaml: (object: ingress-nginx/ingress-nginx-admission-create batch/v1, Kind=Job) container "create" has memory limit 0 (check: unset-memory-requirements, remediation: Set memory limits for your container based on its requirements. Refer to https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/#requests-and-limits for details.)
+
+/r/padrao.yaml: (object: ingress-nginx/ingress-nginx-admission-patch batch/v1, Kind=Job) container "patch" has cpu request 0 (check: unset-cpu-requirements, remediation: Set CPU requests for your container based on its requirements. Refer to https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/#requests-and-limits for details.)
+
+/r/padrao.yaml: (object: ingress-nginx/ingress-nginx-admission-patch batch/v1, Kind=Job) container "patch" has memory limit 0 (check: unset-memory-requirements, remediation: Set memory limits for your container based on its requirements. Refer to https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/#requests-and-limits for details.)
+
