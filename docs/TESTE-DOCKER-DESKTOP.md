@@ -44,6 +44,17 @@ Ponto de partida: o cluster já com a build 1.30.7 (resultado da rodada 1) e a c
 Observação: durante o teste de runtime do amd64 (emulado) a VM do Docker ficou sem CPU e as probes de pods existentes
 estouraram o tempo, causando reinícios. Contenção de recursos do ambiente de teste, não da build.
 
+## Rodada 3 — release r2 (dependências Go corrigidas, 2026-12-11)
+| Teste | Resultado |
+|---|---|
+| Upgrade `-r1` → `-r2` com `atualizar-ingress.sh`, imagem do Docker Hub (cópias locais removidas antes) | Ok em 57 s; `Pulling` → `Successfully pulled`; 3 pods `-r2`; sem erros |
+| Webhook de admissão (Go) | Rejeitou um Ingress inválido (snippet desabilitado) e aceitou um válido, que passou a ser servido (200) |
+| Health do controller (Go, porta 10254) | 200 |
+| Tráfego | HTTP/2 + TLS 1.3, TLS 1.2, TLS 1.1 recusado, rewrite, 308, HSTS, 404 — ok |
+| Trocas de pod | 6 `connection refused` no rollout (mesmo padrão das rodadas anteriores e da imagem oficial) |
+
+Script: `tests-docker-desktop/teste-funcional.sh` (webhook, health e tráfego).
+
 ## Bugs do script encontrados aqui (corrigidos no pacote)
 Ver `docs/STATUS.md`, item 5: confirmação duplicada, Helm 4 preso em `pending-upgrade` (agora com `--wait=legacy` + watchdog
 com rollback) e `verify` olhando pod antigo.
@@ -67,6 +78,7 @@ cd entrega/scripts && ./atualizar-ingress.sh --simular && ./atualizar-ingress.sh
 # 4. tráfego durante a troca e A/B de rollouts
 kubectl --context docker-desktop -n app-teste logs deploy/carga --since=5m | awk '{print $2}' | sort | uniq -c
 ../../ab-restart.sh "rótulo"
+../../teste-funcional.sh     # webhook, health e tráfego
 ```
 
 ## Limpeza do ambiente de teste

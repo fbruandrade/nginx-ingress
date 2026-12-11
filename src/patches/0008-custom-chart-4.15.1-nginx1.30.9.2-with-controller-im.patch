@@ -1,0 +1,40 @@
+From 3ef7321bc6e73223561821c14fcd7fd25a4ac37c Mon Sep 17 00:00:00 2001
+From: Felipe Brunelli de Andrade <fbruandrade@gmail.com>
+Date: Fri, 11 Dec 2026 15:49:20 -0300
+Subject: [PATCH 8/8] custom: chart 4.15.1-nginx1.30.9.2 with controller image
+ r2 (Go dependency CVE fixes)
+
+---
+ charts/ingress-nginx/Chart.yaml  | 2 +-
+ charts/ingress-nginx/values.yaml | 4 ++--
+ 2 files changed, 3 insertions(+), 3 deletions(-)
+
+diff --git a/charts/ingress-nginx/Chart.yaml b/charts/ingress-nginx/Chart.yaml
+index 462a95e..0739880 100644
+--- a/charts/ingress-nginx/Chart.yaml
++++ b/charts/ingress-nginx/Chart.yaml
+@@ -20,4 +20,4 @@ maintainers:
+ name: ingress-nginx
+ sources:
+ - https://github.com/kubernetes/ingress-nginx
+-version: 4.15.1-nginx1.30.9.1
++version: 4.15.1-nginx1.30.9.2
+diff --git a/charts/ingress-nginx/values.yaml b/charts/ingress-nginx/values.yaml
+index 05fe648..f2ec836 100644
+--- a/charts/ingress-nginx/values.yaml
++++ b/charts/ingress-nginx/values.yaml
+@@ -32,9 +32,9 @@ controller:
+     ## for backwards compatibility consider setting the full image url via the repository value below
+     ## use *either* current default registry/image or repository format or installing chart by providing the values.yaml will fail
+     ## repository:
+-    tag: "v1.15.1-nginx1.30.9-r1"
++    tag: "v1.15.1-nginx1.30.9-r2"
+     # -- CUSTOM BUILD: digest of the multi-arch manifest (same in any registry the image is copied to).
+-    digest: "sha256:d10bd0c21eae89d6147d7bf9b7209f99ac90daaabea7b52fd13dc70ffe5bf399"
++    digest: "sha256:822fbee341dd848375b3374632853472d0695c25d257c29daa4db648bb7b5db0"
+     digestChroot: ""
+     pullPolicy: IfNotPresent
+     runAsNonRoot: true
+-- 
+2.54.0 (Apple Git-157)
+

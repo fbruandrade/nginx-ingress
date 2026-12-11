@@ -1,7 +1,7 @@
 From 0b976ae9cccf94fcd1b57d9630e72178698d0d01 Mon Sep 17 00:00:00 2001
 From: Felipe Brunelli de Andrade <fbruandrade@gmail.com>
 Date: Wed, 2 Dec 2026 10:27:36 -0300
-Subject: [PATCH 1/5] custom: nginx 1.30.7 on ingress-nginx controller-v1.15.1
+Subject: [PATCH 1/8] custom: nginx 1.30.7 on ingress-nginx controller-v1.15.1
 
 - images/nginx: bump NGINX_VERSION 1.27.1 -> 1.30.7 (fixes CVE-2026-123007, CVE-2026-123633, CVE-2026-118899 and others)
 - images/nginx: drop patch 19 (log_escape_non_ascii; directive unused by the controller, default escaping unchanged)

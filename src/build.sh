@@ -16,6 +16,8 @@
 #   CTRL_REPO  nome do repositório do controller no registry (padrão: controller)
 #   BASE_REPO  nome do repositório da imagem base (padrão: nginx-base)
 #              Docker Hub: REGISTRY=docker.io/fandrade CTRL_REPO=ingress-nginx-controller BASE_REPO=ingress-nginx-nginx-base
+#   REVISION   revisão da imagem do controller (padrão r2)
+#   GOTOOLCHAIN versão do Go para o controller (padrão go1.27.5; baixada automaticamente)
 #   ARCHS      arquiteturas do manifest multi-arch no push (padrão: "amd64 arm64")
 #
 # Multi-arch: rode as etapas uma vez por arquitetura e depois o push, que publica
@@ -33,7 +35,9 @@ PLATFORM="${PLATFORM:-linux/amd64}"
 ARCH="${PLATFORM#linux/}"
 NGINX_VERSION="$(sed -n 's/^export NGINX_VERSION=//p' "$SRC/images/nginx/rootfs/build.sh")"
 BASE_TAG="${BASE_TAG:-v2.2.9-n${NGINX_VERSION}}"
-CTRL_TAG="${CTRL_TAG:-v1.15.1-nginx${NGINX_VERSION}-r1}"
+REVISION="${REVISION:-r2}"   # sobe a cada build novo do controller com o mesmo nginx (r1, r2...)
+CTRL_TAG="${CTRL_TAG:-v1.15.1-nginx${NGINX_VERSION}-${REVISION}}"
+export GOTOOLCHAIN="${GOTOOLCHAIN:-go1.27.5}"   # versão do Go usada para compilar o controller (CVEs da stdlib)
 CHART_VERSION="$(sed -n 's/^version: //p' "$SRC/charts/ingress-nginx/Chart.yaml")"
 BASE_IMAGE="local/nginx-base:${BASE_TAG}-${ARCH}"
 CTRL_IMAGE="local/ingress-nginx-controller:${CTRL_TAG}-${ARCH}"
@@ -53,6 +57,7 @@ nginx_base() {
 
 controller() {
   command -v go >/dev/null || die "go não encontrado"
+  log "Go: $(go version)"
   log "Compilando binários Go ($ARCH)"
   ( cd "$SRC" && rm -rf "rootfs/bin/$ARCH" \
     && GOOS=linux ARCH="$ARCH" PKG=k8s.io/ingress-nginx TAG="$CTRL_TAG" \

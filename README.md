@@ -11,9 +11,9 @@ existente** com backup, diff e reversão automática, e para **instalar um contr
 |---|---|
 | Controller ingress-nginx | `v1.15.1` (upstream) |
 | nginx | **`1.30.9`** (upstream 1.15.1 usa 1.27.1) |
-| Imagem | `docker.io/fandrade/ingress-nginx-controller:v1.15.1-nginx1.30.9-r1` |
-| Digest (multi-arch) | `sha256:d10bd0c21eae89d6147d7bf9b7209f99ac90daaabea7b52fd13dc70ffe5bf399` |
-| Chart Helm | `ingress-nginx` `4.15.1-nginx1.30.9.1` (`src/dist/`) |
+| Imagem | `docker.io/fandrade/ingress-nginx-controller:v1.15.1-nginx1.30.9-r2` |
+| Digest (multi-arch) | `sha256:822fbee341dd848375b3374632853472d0695c25d257c29daa4db648bb7b5db0` |
+| Chart Helm | `ingress-nginx` `4.15.1-nginx1.30.9.2` (`src/dist/`) |
 
 > **Atenção:** esta combinação não é suportada pelo projeto original. Ela passou por testes de runtime e por testes em
 > cluster (ver [Testes](#testes)), mas valide no seu ambiente antes de produção. Veja [Riscos](#riscos).
@@ -46,21 +46,21 @@ cd nginx-ingress
 O chart já aponta para a imagem publicada (com digest), então a instalação padrão não precisa de `--set`:
 
 ```bash
-helm install ingress-nginx src/dist/ingress-nginx-4.15.1-nginx1.30.9.1.tgz \
+helm install ingress-nginx src/dist/ingress-nginx-4.15.1-nginx1.30.9.2.tgz \
   --namespace ingress-nginx --create-namespace --wait
 ```
 
 Para ter **mais de um controller** no mesmo cluster (por exemplo, ao lado de um existente), use uma IngressClass própria:
 
 ```bash
-helm install ingress-interno src/dist/ingress-nginx-4.15.1-nginx1.30.9.1.tgz \
+helm install ingress-interno src/dist/ingress-nginx-4.15.1-nginx1.30.9.2.tgz \
   --namespace ingress-interno --create-namespace --wait \
   --set controller.ingressClassResource.name=interno \
   --set controller.ingressClassResource.controllerValue=k8s.io/ingress-interno \
   --set controller.ingressClass=interno
 ```
 
-Os demais parâmetros são os do chart oficial (`helm show values src/dist/ingress-nginx-4.15.1-nginx1.30.9.1.tgz`). Por exemplo:
+Os demais parâmetros são os do chart oficial (`helm show values src/dist/ingress-nginx-4.15.1-nginx1.30.9.2.tgz`). Por exemplo:
 `--set controller.replicaCount=3`, `--set controller.service.type=ClusterIP`,
 `--set controller.ingressClassResource.default=true`, ou um arquivo `-f meus-values.yaml`.
 
@@ -124,11 +124,11 @@ só precisa extrair e rodar `scripts/atualizar-ingress.sh --simular` e depois `s
 ### Atualização manual (sem os scripts)
 ```bash
 helm -n <ns> get values <release> > values-atuais.yaml
-helm -n <ns> upgrade <release> src/dist/ingress-nginx-4.15.1-nginx1.30.9.1.tgz -f values-atuais.yaml --reset-values \
+helm -n <ns> upgrade <release> src/dist/ingress-nginx-4.15.1-nginx1.30.9.2.tgz -f values-atuais.yaml --reset-values \
   --set controller.image.registry=docker.io \
   --set controller.image.image=fandrade/ingress-nginx-controller \
-  --set controller.image.tag=v1.15.1-nginx1.30.9-r1 \
-  --set controller.image.digest=sha256:d10bd0c21eae89d6147d7bf9b7209f99ac90daaabea7b52fd13dc70ffe5bf399 \
+  --set controller.image.tag=v1.15.1-nginx1.30.9-r2 \
+  --set controller.image.digest=sha256:822fbee341dd848375b3374632853472d0695c25d257c29daa4db648bb7b5db0 \
   --set controller.image.digestChroot="" \
   --atomic --wait --timeout 10m        # Helm 4: --rollback-on-failure --wait=legacy
 ```
@@ -152,8 +152,8 @@ ambiente e enviado por `--password-stdin`; não aparece em argumentos nem em log
 
 Cópia manual para qualquer registry:
 ```bash
-docker buildx imagetools create -t <registry>/<repo>:v1.15.1-nginx1.30.9-r1 \
-  docker.io/fandrade/ingress-nginx-controller:v1.15.1-nginx1.30.9-r1
+docker buildx imagetools create -t <registry>/<repo>:v1.15.1-nginx1.30.9-r2 \
+  docker.io/fandrade/ingress-nginx-controller:v1.15.1-nginx1.30.9-r2
 ```
 
 ## Construir a partir do código
@@ -165,7 +165,7 @@ for p in linux/arm64 linux/amd64; do
   PLATFORM=$p ./build.sh nginx-base  # nginx 1.30.9 + módulos (lento; amd64 em Mac ARM roda emulado)
   PLATFORM=$p ./build.sh controller
   PLATFORM=$p ./build.sh verify
-  PLATFORM=$p ./tests/smoke.sh local/ingress-nginx-controller:v1.15.1-nginx1.30.9-r1-${p#linux/}
+  PLATFORM=$p ./tests/smoke.sh local/ingress-nginx-controller:v1.15.1-nginx1.30.9-r2-${p#linux/}
 done
 ./build.sh chart
 REGISTRY=docker.io/<usuário> CTRL_REPO=ingress-nginx-controller BASE_REPO=ingress-nginx-nginx-base ./build.sh push
@@ -184,17 +184,18 @@ Para uma versão nova do nginx, veja "Atualizar o nginx no futuro" em `src/READM
 ## Segurança
 Scans de 2026-12-11 (relatório completo em [`docs/SEGURANCA.md`](docs/SEGURANCA.md), dados brutos em `security/reports/`):
 
-| Verificação | Build própria 1.30.9 | Oficial 1.15.1 (controle) |
+| Verificação | Build própria 1.30.9-r2 | Oficial 1.15.1 (controle) |
 |---|---|---|
 | CVEs do nginx | **0** | 26 (7 críticas, incl. CVE-2026-123007) |
-| CVEs em pacotes Alpine (Trivy) | **0** | 295 |
-| CVEs em dependências Go do controller (Trivy) | 27, todas com correção (`x/net`, `x/text`, `x/sys`, `otel`, stdlib) | 168 |
-| Assinatura PGP do tarball do nginx | Válida | — |
+| Vulnerabilidades (Trivy, amd64 e arm64) | **0** | 365 |
+| Vulnerabilidades com correção disponível (Grype) | **0** | 364 |
+| Assinatura PGP do tarball do nginx | Válida; sha256 verificado no build | — |
 | Segredos no histórico git (gitleaks) | Nenhum | — |
 | Chart (Trivy config, kube-linter) | Igual ao chart oficial | — |
 
-- As "críticas" que o Grype aponta em gRPC são **falsos positivos**: são CVEs do gRPC-Go, e a imagem tem o gRPC C++ do Alpine.
-- **Próxima ação:** release `-r2` com as dependências Go atualizadas e Go 1.27.5 (ver o plano em `docs/SEGURANCA.md`).
+- A `-r2` corrigiu as 27 CVEs das dependências Go da `-r1`, com Go 1.27.5 e `x/net`, `x/text`, `x/sys` e `otel` atualizados.
+- O Grype ainda lista achados em gRPC, que são **falsos positivos** (CVEs do gRPC-Go; a imagem tem o gRPC C++ do Alpine), e
+  6 médios do Alpine sem correção publicada.
 - A imagem não é assinada. O SBOM (CycloneDX) das duas arquiteturas está em `security/reports/sbom-controller-*.cdx.json`.
 
 Para repetir (as ferramentas rodam via Docker, nada é instalado):
@@ -224,7 +225,8 @@ upstream (`src/ingress-nginx/`), tarballs de imagens, logs e o pacote gerado.
   próprio controller (Go, annotations) não são corrigidas aqui.
 - **Módulos fixados para nginx 1.27.1** (lua-nginx-module, njs, ModSecurity, OpenTelemetry, geoip2) rodando no 1.30.9:
   cobertos pelos testes, mas sem homologação longa em produção.
-- **Imagem não assinada**, e há CVEs conhecidas nas dependências Go do controller (corrigíveis; ver [Segurança](#segurança)).
+- **Imagem não assinada.** Na data dos scans não havia vulnerabilidades com correção disponível (ver [Segurança](#segurança)),
+  mas surgem novas com o tempo.
   Rode `security/scan-imagens.sh` periodicamente e, se possível, copie a imagem para um registry interno.
 - **Salto de versão.** Se o seu cluster está num controller antigo (1.11, 1.12…), leia o changelog do upstream até a 1.15
   (annotations, defaults e flags mudaram) e teste em homologação.

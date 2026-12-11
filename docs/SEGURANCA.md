@@ -1,6 +1,11 @@
 # Relatório de segurança — 2026-12-11
 
-Escopo: a imagem publicada (`docker.io/fandrade/ingress-nginx-controller:v1.15.1-nginx1.30.9-r1@sha256:d10bd0c2…`, amd64 e arm64),
+> **Atualização (r2):** as 27 CVEs das dependências Go da `-r1` foram corrigidas na imagem
+> `v1.15.1-nginx1.30.9-r2@sha256:822fbee3…`. **Trivy: 0 vulnerabilidades** (amd64 e arm64); **Grype: 0 com correção disponível**.
+> O tarball do nginx agora é verificado por sha256 no build. Detalhes na [seção 0](#0-release-r2-correções).
+> As seções 1 a 4 descrevem a análise da `-r1`, que motivou a `-r2`.
+
+Escopo original: a imagem publicada (`docker.io/fandrade/ingress-nginx-controller:v1.15.1-nginx1.30.9-r1@sha256:d10bd0c2…`, amd64 e arm64),
 o chart `4.15.1-nginx1.30.9.1`, os scripts e o histórico git deste repositório. Como controle, a imagem e o chart **oficiais**
 do ingress-nginx 1.15.1 (`registry.k8s.io/ingress-nginx/controller:v1.15.1`, chart `4.15.1`).
 
@@ -21,7 +26,36 @@ ShellCheck 0.12.0, hadolint 2.16.1, kube-linter 0.8.3, GnuPG (Alpine 3.23). Rela
 | Dockerfiles (hadolint) | Só avisos de estilo nos Dockerfiles do upstream (`apk add` sem versão fixa) |
 | SBOM | CycloneDX, 234 componentes por arquitetura (`security/reports/sbom-controller-*.cdx.json`) |
 
-## 1. Vulnerabilidades da imagem
+## 0. Release r2: correções
+Imagem: `docker.io/fandrade/ingress-nginx-controller:v1.15.1-nginx1.30.9-r2@sha256:822fbee341dd848375b3374632853472d0695c25d257c29daa4db648bb7b5db0`
+(chart `4.15.1-nginx1.30.9.2`). O nginx e a imagem base não mudaram; só o binário Go do controller foi recompilado.
+
+| Mudança | Antes (r1) | Depois (r2) |
+|---|---|---|
+| Compilador Go | 1.27.4 | **1.27.5** (`GOTOOLCHAIN` fixado em `src/build.sh`) |
+| `golang.org/x/net` | 0.52.0 | **0.64.0** |
+| `golang.org/x/text` | 0.35.0 | **0.44.0** |
+| `golang.org/x/sys` | 0.42.0 | **0.50.0** |
+| `go.opentelemetry.io/otel` / `trace` | 1.42.0 | **1.47.0** |
+| Arrastadas pelo `x/net` | — | `x/crypto` 0.60.0, `x/term` 0.48.0, `x/sync` 0.25.0, `x/mod` 0.42.0, `x/tools` 0.52.0 |
+| Tarball do nginx | baixado sem verificação | **sha256 verificado no build** (falha se não bater) |
+
+| Scan | r1 | **r2** |
+|---|---|---|
+| Trivy (amd64 / arm64) | 27 / 27 | **0 / 0** |
+| Grype (amd64) | 66 (16 com correção) | **50 (0 com correção)**: 44 falsos positivos de gRPC (seção 1.2) + 6 médios do Alpine sem correção publicada (busybox CVE-2025-60876, patch CVE-2026-56288/56289, nghttp2 CVE-2026-58055) |
+
+Validação da r2:
+- **Testes unitários do controller** (Linux, Go 1.27.5): mesmo resultado antes e depois da atualização. As falhas existentes são de
+  ambiente (`cmd/nginx`, `store`, `flags` precisam de `/etc/ingress-controller` e portas do pod real) e ocorrem igual no código original.
+- O módulo `golang.org/x/crypto/openpgp` (deprecated), que o `go mod tidy` passou a listar, é usado só pelos `magefiles` (ferramenta
+  de release do upstream). Conferido com `go version -m` que ele **não está** no binário do controller.
+- Teste de runtime da imagem: 13/13 em amd64 e arm64.
+- Cluster (Docker Desktop): upgrade `-r1` → `-r2` com `atualizar-ingress.sh`, imagem baixada do Docker Hub, sem erros; **webhook de
+  admissão** (código Go) rejeitando um Ingress inválido e aceitando um válido; health 200; tráfego TLS 1.3/1.2, HTTP/2, rewrite,
+  redirect, HSTS ok (`tests-docker-desktop/teste-funcional.sh`).
+
+## 1. Vulnerabilidades da imagem (análise da r1)
 Totais (achados únicos por CVE + pacote):
 
 | Imagem | Trivy | Grype |
@@ -49,8 +83,7 @@ Exposição: o controller não atende o tráfego dos clientes (quem atende é o 
 cluster: o webhook de admissão (chamado pela API do Kubernetes) e as portas de métricas e health (10254). O risco é menor que o
 de uma CVE no nginx, mas é real.
 
-**Ação recomendada (release `-r2`):** subir essas dependências no `go.mod`, compilar com Go 1.27.5, rodar os testes e publicar
-uma nova imagem. Não altera o nginx nem o chart além da tag e do digest.
+**Ação tomada:** corrigido na release `-r2` (seção 0).
 
 ### 1.2 Falsos positivos: gRPC (Grype)
 O Grype aponta CVE-2026-33186 (Critical), CVE-2026-84304 e CVE-2026-84445 (High) nos 11 subpacotes `grpc-cpp 1.76.0-r2` do Alpine,
@@ -61,7 +94,7 @@ e não se aplica. O Trivy, que usa a base de segurança do Alpine, não aponta n
 ## 2. Cadeia de suprimentos
 - **Tarball do nginx:** o build do upstream baixa `nginx-1.30.9.tar.gz` de nginx.org **sem verificar** (o `sha256sum -c` está
   comentado em `images/nginx/rootfs/build.sh`). Verificado à parte: assinatura PGP válida; sha256
-  `ac9d2bdee6da1f98e12eedf25775048dab2ca2253a4979f54f0402eaaf414039`. Recomendação: fixar esse sha256 no build.
+  `ac9d2bdee6da1f98e12eedf25775048dab2ca2253a4979f54f0402eaaf414039`. **Feito na r2:** o build verifica esse sha256 e falha se não bater. Os demais downloads (tarballs gerados pelo GitHub) seguem sem verificação, como no upstream, porque o hash desses arquivos não é estável.
 - **Imagem não assinada.** Recomendação: assinar com cosign e publicar o SBOM como atestação.
 - **Digest fixo:** chart e scripts usam a imagem por digest (`@sha256:d10bd0c2…`), que não muda ao copiar para outro registry.
 - **Módulos de terceiros** (lua-nginx-module, njs, ModSecurity, OpenTelemetry, geoip2…) são baixados no build por commit/tag
@@ -106,8 +139,8 @@ Rode de novo a cada build e periodicamente: novas CVEs aparecem sem que a imagem
 ## Plano de ação
 | Prioridade | Ação |
 |---|---|
-| Alta | Release `-r2`: atualizar `golang.org/x/net`, `x/text`, `x/sys` e `otel` no `go.mod` e compilar com Go 1.27.5 |
-| Média | Fixar o sha256 do tarball do nginx no build |
-| Média | Assinar as imagens (cosign) e anexar o SBOM |
+| ~~Alta~~ | ~~Release `-r2`: dependências Go e Go 1.27.5~~ — **feito** |
+| ~~Média~~ | ~~Fixar o sha256 do tarball do nginx no build~~ — **feito** |
+| Média | Assinar as imagens (cosign) e anexar o SBOM. Exige decidir onde fica a chave (par de chaves com senha, KMS ou keyless com OIDC) |
 | Média | Definir `controller.resources` (requests/limits) nos values de produção |
 | Baixa | Rodar `security/scan-*.sh` automaticamente (CI ou agendado) |

@@ -3,7 +3,7 @@
 # Uso: security/scan-imagens.sh [ref-da-imagem]      Saída: security/reports/*.json
 set -Eeuo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"; R="$HERE/reports"; mkdir -p "$R"
-IMG="${1:-docker.io/fandrade/ingress-nginx-controller:v1.15.1-nginx1.30.9-r1@sha256:d10bd0c21eae89d6147d7bf9b7209f99ac90daaabea7b52fd13dc70ffe5bf399}"
+IMG="${1:-docker.io/fandrade/ingress-nginx-controller:v1.15.1-nginx1.30.9-r2@sha256:822fbee341dd848375b3374632853472d0695c25d257c29daa4db648bb7b5db0}"
 CONTROLE="${CONTROLE:-registry.k8s.io/ingress-nginx/controller:v1.15.1}"
 docker volume create trivy-cache >/dev/null; docker volume create grype-cache >/dev/null
 trivy() { docker run --rm -v trivy-cache:/root/.cache -v "$R":/out aquasec/trivy:latest "$@"; }

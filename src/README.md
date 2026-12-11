@@ -20,8 +20,10 @@ com o **nginx atualizado de 1.27.1 para 1.30.9**, multi-arch (**amd64 + arm64**)
 3. **Removido o patch 28** (CVE-2025-23419): obsoleto, o nginx corrigiu isso na 1.27.4.
 4. Os outros **33 patches do OpenResty aplicam sem alteração** no 1.30.9.
 5. Build mais resistente a rede instável: retry em `git clone` e `curl`.
-6. Chart `4.15.1-nginx1.30.9.1`: o nome continua `ingress-nginx` (preserva os nomes dos recursos) e `controller.image`
-   aponta por padrão para `docker.io/fandrade/ingress-nginx-controller:v1.15.1-nginx1.30.9-r1@sha256:d10bd0c2…`.
+6. **r2:** dependências Go atualizadas (`x/net` 0.64, `x/text` 0.44, `x/sys` 0.50, `otel` 1.47), compiladas com Go 1.27.5
+   (`GOTOOLCHAIN` em `build.sh`), e verificação do sha256 do tarball do nginx no build.
+7. Chart `4.15.1-nginx1.30.9.2`: o nome continua `ingress-nginx` (preserva os nomes dos recursos) e `controller.image`
+   aponta por padrão para `docker.io/fandrade/ingress-nginx-controller:v1.15.1-nginx1.30.9-r2@sha256:822fbee3…`.
 
 ## Como construir
 Pré-requisitos: Docker (buildx, containerd image store), Go (>= 1.26), Helm, git, jq. Em Mac Apple Silicon o amd64 roda emulado
@@ -33,10 +35,10 @@ for p in linux/arm64 linux/amd64; do
   PLATFORM=$p ./build.sh nginx-base   # imagem base: arm64 nativo ~15 min; amd64 emulado 30 min - 2 h
   PLATFORM=$p ./build.sh controller   # compila o Go e monta a imagem do controller
   PLATFORM=$p ./build.sh verify       # nginx -V == 1.30.9, controller --version, nginx -t
-  PLATFORM=$p ./tests/smoke.sh local/ingress-nginx-controller:v1.15.1-nginx1.30.9-r1-${p#linux/}
+  PLATFORM=$p ./tests/smoke.sh local/ingress-nginx-controller:v1.15.1-nginx1.30.9-r2-${p#linux/}
   PLATFORM=$p ./build.sh save         # dist/ingress-nginx-images-*-<arch>.tar.gz + SHA256SUMS
 done
-./build.sh chart                       # lint + helm package -> dist/ingress-nginx-4.15.1-nginx1.30.9.1.tgz
+./build.sh chart                       # lint + helm package -> dist/ingress-nginx-4.15.1-nginx1.30.9.2.tgz
 ```
 Publicar (após `docker login`): o `push` envia `<tag>-amd64`, `<tag>-arm64` e o manifest multi-arch `<tag>`, e grava o digest em
 `dist/controller.digest`.
@@ -48,10 +50,10 @@ REGISTRY=harbor.fandrade.com.br/devops/ingress-nginx ./build.sh push   # ou ../s
 ## Publicado
 | Imagem | Tag | Digest (manifest multi-arch) |
 |---|---|---|
-| `docker.io/fandrade/ingress-nginx-controller` | `v1.15.1-nginx1.30.9-r1` | `sha256:d10bd0c21eae89d6147d7bf9b7209f99ac90daaabea7b52fd13dc70ffe5bf399` |
+| `docker.io/fandrade/ingress-nginx-controller` | `v1.15.1-nginx1.30.9-r2` | `sha256:822fbee341dd848375b3374632853472d0695c25d257c29daa4db648bb7b5db0` |
 | `docker.io/fandrade/ingress-nginx-nginx-base` | `v2.2.9-n1.30.9` | — |
 
-A versão anterior (nginx 1.30.7) continua publicada: `v1.15.1-nginx1.30.7-r1@sha256:b322a13c…`.
+Versões anteriores continuam publicadas: `v1.15.1-nginx1.30.9-r1@sha256:d10bd0c2…` (mesmo nginx, dependências Go com CVEs) e `v1.15.1-nginx1.30.7-r1@sha256:b322a13c…`.
 
 ## Riscos conhecidos (leia antes de usar)
 - **Combinação não suportada pelo upstream.** nginx 1.30.9 com os módulos fixados para 1.27.1 (lua-nginx-module 0.10.28,
@@ -61,8 +63,8 @@ A versão anterior (nginx 1.30.7) continua publicada: `v1.15.1-nginx1.30.7-r1@sh
 - A imagem **não é assinada**; scanners podem apontar CVEs em pacotes Alpine (`alpine:3.23.3`) e libs embutidas.
 - O controller 1.15.1 é a última versão do upstream e **não receberá correções**; vulnerabilidades do próprio controller
   (Go, annotations) não são cobertas.
-- O tarball do nginx é baixado de nginx.org sem verificação de assinatura (o `sha256sum -c` está comentado no
-  `build.sh` do upstream).
+- Só o tarball do nginx é verificado (sha256 fixado em `NGINX_SHA256`, conferido contra a assinatura PGP). Os módulos de
+  terceiros são tarballs gerados pelo GitHub, baixados sem verificação, como no upstream.
 
 ## Atualizar o nginx no futuro
 1. Testar os patches: baixar `nginx-<versão>.tar.gz` e aplicar `ingress-nginx/images/nginx/rootfs/patches/*` em ordem

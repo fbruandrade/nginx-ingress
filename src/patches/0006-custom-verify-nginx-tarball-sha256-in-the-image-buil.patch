@@ -1,0 +1,45 @@
+From cb87902263f9791e10e411c490cdce49dc5f1b60 Mon Sep 17 00:00:00 2001
+From: Felipe Brunelli de Andrade <fbruandrade@gmail.com>
+Date: Fri, 11 Dec 2026 15:42:31 -0300
+Subject: [PATCH 6/8] custom: verify nginx tarball sha256 in the image build
+
+---
+ images/nginx/rootfs/build.sh | 8 +++++++-
+ 1 file changed, 7 insertions(+), 1 deletion(-)
+
+diff --git a/images/nginx/rootfs/build.sh b/images/nginx/rootfs/build.sh
+index e790f45..173648c 100755
+--- a/images/nginx/rootfs/build.sh
++++ b/images/nginx/rootfs/build.sh
+@@ -36,6 +36,8 @@ git() {
+ }
+ 
+ export NGINX_VERSION=1.30.9
++# CUSTOM BUILD: sha256 of nginx-$NGINX_VERSION.tar.gz (PGP signature verified against nginx.org keys)
++export NGINX_SHA256=ac9d2bdee6da1f98e12eedf25775048dab2ca2253a4979f54f0402eaaf414039
+ 
+ # Check for recent changes: https://github.com/vision5/ngx_devel_kit/compare/v0.3.3...master
+ export NDK_VERSION=v0.3.3
+@@ -142,6 +144,10 @@ get_src()
+   curl -sSL --connect-timeout 20 --max-time 240 --retry 6 --retry-delay 5 --retry-all-errors "$url" -o "$f"
+   # TODO: Reenable checksum verification but make it smarter
+   # echo "$hash  $f" | sha256sum -c - || exit 10
++  # CUSTOM BUILD: the nginx tarball is always verified (GitHub-generated archives above are not hash-stable upstream)
++  if [ "$f" = "nginx-$NGINX_VERSION.tar.gz" ]; then
++    echo "$hash  $f" | sha256sum -c - || { echo "nginx tarball checksum mismatch"; exit 10; }
++  fi
+   if [ ! -z "$dest" ]; then
+         mkdir ${BUILD_PATH}/${dest}
+         ARGS="-C ${BUILD_PATH}/${dest} --strip-components=1"
+@@ -207,7 +213,7 @@ mkdir --verbose -p "$BUILD_PATH"
+ cd "$BUILD_PATH"
+ 
+ # download, verify and extract the source files
+-get_src 66dc7081488811e9f925719e34d1b4504c2801c81dee2920e5452a86b11405ae \
++get_src "$NGINX_SHA256" \
+         "https://nginx.org/download/nginx-$NGINX_VERSION.tar.gz"
+ 
+ get_src aa961eafb8317e0eb8da37eb6e2c9ff42267edd18b56947384e719b85188f58b \
+-- 
+2.54.0 (Apple Git-157)
+

@@ -2,7 +2,7 @@
 # Smoke test em runtime da imagem do controller (sem cluster). Uso: tests/smoke.sh [imagem]
 set -uo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-IMG="${1:-local/ingress-nginx-controller:v1.15.1-nginx1.30.9-r1}"
+IMG="${1:-local/ingress-nginx-controller:v1.15.1-nginx1.30.9-r2}"
 PLAT="${PLATFORM:-linux/amd64}"
 TMP="$(mktemp -d)"; NAME="smoke-$$"
 trap 'docker rm -f "$NAME" >/dev/null 2>&1; rm -rf "$TMP"' EXIT

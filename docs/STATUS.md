@@ -1,4 +1,4 @@
-# Status do projeto — 2026-12-11
+# Status do projeto — 2026-12-11 (r2)
 
 ## Resumo
 Build própria do ingress-nginx (controller 1.15.1, último upstream) com **nginx 1.30.9** (última estável, 09/12/2026),
@@ -11,17 +11,18 @@ mesmo script que vai para a operação. **Harbor e microk8s continuam pendentes*
 | Patches do OpenResty no nginx 1.30.9 | 33/33 aplicam (2 removidos desde a 1.30.7, ver `src/README.md`) |
 | Imagens base + controller **linux/amd64** e **linux/arm64** | Concluído (`nginx -V` = 1.30.9 nas duas) |
 | Testes de runtime da imagem | **13/13 em amd64 e em arm64** (`src/build-logs/smoke-test-*-1309.log`) |
-| Chart `4.15.1-nginx1.30.9.1` (padrão: imagem do Docker Hub com digest) | Concluído |
-| Docker Hub (multi-arch) | **Publicado** — `docker.io/fandrade/ingress-nginx-controller:v1.15.1-nginx1.30.9-r1` |
+| Chart `4.15.1-nginx1.30.9.2` (padrão: imagem `-r2` do Docker Hub com digest) | Concluído |
+| Docker Hub (multi-arch) | **Publicado** — `docker.io/fandrade/ingress-nginx-controller:v1.15.1-nginx1.30.9-r2` |
 | Teste no Docker Desktop: upgrade 1.30.7 → 1.30.9 baixando do Docker Hub | **Ok** — ver `docs/TESTE-DOCKER-DESKTOP.md` |
 | Teste no Docker Desktop: instalação nova de um segundo controller | **Ok** |
-| Scans de segurança (Trivy, Grype, gitleaks, ShellCheck, kube-linter, hadolint, PGP) | **Feitos** — `docs/SEGURANCA.md`. 0 CVEs de nginx/Alpine; 27 em dependências Go (corrigíveis no `-r2`) |
+| Scans de segurança (Trivy, Grype, gitleaks, ShellCheck, kube-linter, hadolint, PGP) | **Feitos** — `docs/SEGURANCA.md` |
+| Release `-r2` (dependências Go corrigidas, Go 1.27.5, sha256 do nginx verificado no build) | **Publicada** — Trivy 0 vulnerabilidades; testada no Docker Desktop |
 | Pacote da operação | Pronto: `entrega/ingress-nginx-entrega.tgz` (gerado por `scripts/empacotar-entrega.sh`) |
 | Push no Harbor (`devops/ingress-nginx/*`) | **Pendente** |
 | Canary e upgrade no microk8s | **Pendente** |
 
-Digest do manifest multi-arch (amd64+arm64) da 1.30.9, o mesmo em qualquer registry:
-`sha256:d10bd0c21eae89d6147d7bf9b7209f99ac90daaabea7b52fd13dc70ffe5bf399`
+Digest do manifest multi-arch (amd64+arm64) da `-r2`, o mesmo em qualquer registry:
+`sha256:822fbee341dd848375b3374632853472d0695c25d257c29daa4db648bb7b5db0` (a `-r1`, `sha256:d10bd0c2…`, continua publicada).
 
 CVEs corrigidas em relação ao nginx 1.25.5 em produção incluem: CVE-2026-123007 (RCE HTTP/2), CVE-2026-123633,
 CVE-2026-118899, CVE-2026-125283, CVE-2026-121810 (1.30.7); CVE-2026-132779 (1.30.8); CVE-2026-137663, CVE-2026-141128

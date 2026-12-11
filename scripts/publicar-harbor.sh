@@ -11,9 +11,9 @@ PROJECT="${PROJECT:-devops}"
 ROBOT_USER="${ROBOT_USER:-robot\$harbor}"
 : "${ROBOT_HARBOR:?defina ROBOT_HARBOR no ambiente (token do robot)}"
 
-CTRL_TAG="${CTRL_TAG:-v1.15.1-nginx1.30.9-r1}"
+CTRL_TAG="${CTRL_TAG:-v1.15.1-nginx1.30.9-r2}"
 BASE_TAG="${BASE_TAG:-v2.2.9-n1.30.9}"
-CHART_VERSION="${CHART_VERSION:-4.15.1-nginx1.30.9.1}"
+CHART_VERSION="${CHART_VERSION:-4.15.1-nginx1.30.9.2}"
 ARCHS="${ARCHS:-amd64 arm64}"
 # Origem alternativa (sem imagens locais): cópia registry->registry do manifest multi-arch, digest idêntico
 SOURCE_CTRL="${SOURCE_CTRL:-docker.io/fandrade/ingress-nginx-controller:$CTRL_TAG}"
