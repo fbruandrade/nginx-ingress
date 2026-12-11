@@ -1,0 +1,26 @@
+From 8cdd87c2e3abc11406adfa1719d69e8c70dd0dc3 Mon Sep 17 00:00:00 2001
+From: Felipe Brunelli de Andrade <fbruandrade@gmail.com>
+Date: Wed, 2 Dec 2026 11:10:09 -0300
+Subject: [PATCH 3/5] custom: curl timeouts and retries in nginx image build
+
+---
+ images/nginx/rootfs/build.sh | 3 ++-
+ 1 file changed, 2 insertions(+), 1 deletion(-)
+
+diff --git a/images/nginx/rootfs/build.sh b/images/nginx/rootfs/build.sh
+index 22f6f94..bb9b246 100755
+--- a/images/nginx/rootfs/build.sh
++++ b/images/nginx/rootfs/build.sh
+@@ -138,7 +138,8 @@ get_src()
+ 
+   echo "Downloading $url"
+ 
+-  curl -sSL "$url" -o "$f"
++  # CUSTOM BUILD: timeouts + retries so a stalled/reset connection does not abort a 25 min build
++  curl -sSL --connect-timeout 20 --max-time 240 --retry 6 --retry-delay 5 --retry-all-errors "$url" -o "$f"
+   # TODO: Reenable checksum verification but make it smarter
+   # echo "$hash  $f" | sha256sum -c - || exit 10
+   if [ ! -z "$dest" ]; then
+-- 
+2.54.0 (Apple Git-157)
+

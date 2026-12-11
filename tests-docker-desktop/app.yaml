@@ -1,0 +1,60 @@
+# Workload de teste: backend + Ingress (classe prod, TLS, rewrite, header) + cliente de carga contínua
+apiVersion: v1
+kind: Namespace
+metadata: {name: app-teste}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: whoami, namespace: app-teste}
+spec:
+  replicas: 2
+  selector: {matchLabels: {app: whoami}}
+  template:
+    metadata: {labels: {app: whoami}}
+    spec:
+      containers:
+      - {name: whoami, image: traefik/whoami:v1.10, ports: [{containerPort: 80}]}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: whoami, namespace: app-teste}
+spec: {selector: {app: whoami}, ports: [{port: 80, targetPort: 80}]}
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: whoami
+  namespace: app-teste
+  annotations:
+    nginx.ingress.kubernetes.io/use-regex: "true"
+    nginx.ingress.kubernetes.io/rewrite-target: /$2
+spec:
+  ingressClassName: prod
+  tls: [{hosts: [app.teste.local], secretName: app-tls}]
+  rules:
+  - host: app.teste.local
+    http:
+      paths:
+      - {path: /app(/|$)(.*), pathType: ImplementationSpecific, backend: {service: {name: whoami, port: {number: 80}}}}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: carga, namespace: app-teste}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: carga}}
+  template:
+    metadata: {labels: {app: carga}}
+    spec:
+      containers:
+      - name: carga
+        image: curlimages/curl:8.11.1
+        command: ["/bin/sh","-c"]
+        args:
+        - |
+          SVC=ingress-ingress-nginx-controller.ingress.svc.cluster.local
+          while true; do
+            out=$(curl -sSk --http2 -o /dev/null -w '%{http_code}' --max-time 3 \
+              --resolve app.teste.local:443:$(getent hosts $SVC | awk '{print $1}') https://app.teste.local/app/ 2>&1); rc=$?
+            echo "$(date +%H:%M:%S) $out rc=$rc"; sleep 0.2
+          done

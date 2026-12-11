@@ -1,0 +1,41 @@
+From 02292a1f5eb0c7cf3c6f504e679244d67747d170 Mon Sep 17 00:00:00 2001
+From: Felipe Brunelli de Andrade <fbruandrade@gmail.com>
+Date: Wed, 2 Dec 2026 10:46:52 -0300
+Subject: [PATCH 2/5] custom: retry git clone in nginx image build (transient
+ DNS failures)
+
+---
+ images/nginx/rootfs/build.sh | 17 +++++++++++++++++
+ 1 file changed, 17 insertions(+)
+
+diff --git a/images/nginx/rootfs/build.sh b/images/nginx/rootfs/build.sh
+index 35abf91..22f6f94 100755
+--- a/images/nginx/rootfs/build.sh
++++ b/images/nginx/rootfs/build.sh
+@@ -18,6 +18,23 @@ set -o errexit
+ set -o nounset
+ set -o pipefail
+ 
++# CUSTOM BUILD: retry git clone/fetch on transient network/DNS failures (builds are long; a flake at the end costs ~20 min)
++git() {
++  local try=1 max=5 dest last
++  while true; do
++    if command git "$@"; then return 0; fi
++    case "$1" in clone|fetch|submodule) ;; *) return 1 ;; esac
++    [ "$try" -ge "$max" ] && return 1
++    if [ "$1" = "clone" ]; then
++      last="${!#}"
++      case "$last" in http*|git@*) dest="$(basename "$last" .git)" ;; *) dest="$last" ;; esac
++      rm -rf "$dest"
++    fi
++    echo "git $1 failed (try $try/$max); retrying in 15s..." >&2
++    try=$((try+1)); sleep 15
++  done
++}
++
+ export NGINX_VERSION=1.30.7
+ 
+ # Check for recent changes: https://github.com/vision5/ngx_devel_kit/compare/v0.3.3...master
+-- 
+2.54.0 (Apple Git-157)
+

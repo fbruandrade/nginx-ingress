@@ -1,0 +1,40 @@
+From bef0148244f55725fab47e22979ebcfb139313af Mon Sep 17 00:00:00 2001
+From: Felipe Brunelli de Andrade <fbruandrade@gmail.com>
+Date: Fri, 11 Dec 2026 15:07:34 -0300
+Subject: [PATCH 5/5] custom: chart defaults to the published multi-arch image
+ (docker.io/fandrade/ingress-nginx-controller)
+
+---
+ charts/ingress-nginx/values.yaml | 12 ++++++------
+ 1 file changed, 6 insertions(+), 6 deletions(-)
+
+diff --git a/charts/ingress-nginx/values.yaml b/charts/ingress-nginx/values.yaml
+index 5e09f23..05fe648 100644
+--- a/charts/ingress-nginx/values.yaml
++++ b/charts/ingress-nginx/values.yaml
+@@ -25,16 +25,16 @@ controller:
+   image:
+     ## Keep false as default for now!
+     chroot: false
+-    # -- CUSTOM BUILD: registry that hosts the self-built controller image (nginx 1.30.9).
+-    # Must be overridden at install time, e.g. --set controller.image.registry=harbor.example.com
+-    registry: registry.example.local
+-    image: ingress-nginx/controller
++    # -- CUSTOM BUILD: self-built controller image (nginx 1.30.9), multi-arch (amd64+arm64), public on Docker Hub.
++    # To use a private mirror (e.g. Harbor): --set controller.image.registry=harbor.example.com --set controller.image.image=<project>/ingress-nginx/controller
++    registry: docker.io
++    image: fandrade/ingress-nginx-controller
+     ## for backwards compatibility consider setting the full image url via the repository value below
+     ## use *either* current default registry/image or repository format or installing chart by providing the values.yaml will fail
+     ## repository:
+     tag: "v1.15.1-nginx1.30.9-r1"
+-    # -- CUSTOM BUILD: pin by digest after pushing (sha256:...). Empty = pull by tag only.
+-    digest: ""
++    # -- CUSTOM BUILD: digest of the multi-arch manifest (same in any registry the image is copied to).
++    digest: "sha256:d10bd0c21eae89d6147d7bf9b7209f99ac90daaabea7b52fd13dc70ffe5bf399"
+     digestChroot: ""
+     pullPolicy: IfNotPresent
+     runAsNonRoot: true
+-- 
+2.54.0 (Apple Git-157)
+

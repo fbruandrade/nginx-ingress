@@ -1,0 +1,29 @@
+# Gerados pelos scripts — podem conter values/manifests do cluster (dados sensíveis)
+scripts/backup/
+scripts/work/
+scripts/values-new/
+
+# Fonte do upstream (recriado por src/preparar-fonte.sh) e saídas de build
+src/ingress-nginx/
+src/build-logs/
+src/dist/*.tar.gz
+src/dist/SHA256SUMS
+src/dist/controller.digest
+src/dist/controller.ref
+src/dist/arquivo-*/
+
+# Pacote gerado por scripts/empacotar-entrega.sh
+entrega/
+
+# Testes no Docker Desktop: chaves, logs e cópias do pacote
+tests-docker-desktop/*.key
+tests-docker-desktop/*.crt
+tests-docker-desktop/*.log
+tests-docker-desktop/*.txt
+tests-docker-desktop/entrega/
+
+# Ferramentas locais
+.github/modernize/
+.DS_Store
+*.bak
+.env

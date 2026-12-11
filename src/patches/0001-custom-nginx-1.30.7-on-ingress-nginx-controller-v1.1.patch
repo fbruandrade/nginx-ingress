@@ -1,0 +1,297 @@
+From 0b976ae9cccf94fcd1b57d9630e72178698d0d01 Mon Sep 17 00:00:00 2001
+From: Felipe Brunelli de Andrade <fbruandrade@gmail.com>
+Date: Wed, 2 Dec 2026 10:27:36 -0300
+Subject: [PATCH 1/5] custom: nginx 1.30.7 on ingress-nginx controller-v1.15.1
+
+- images/nginx: bump NGINX_VERSION 1.27.1 -> 1.30.7 (fixes CVE-2026-123007, CVE-2026-123633, CVE-2026-118899 and others)
+- images/nginx: drop patch 19 (log_escape_non_ascii; directive unused by the controller, default escaping unchanged)
+- images/nginx: drop patch 28 (CVE-2025-23419; already fixed in nginx >= 1.27.4)
+- chart: version 4.15.1-nginx1.30.7.1, image registry/tag/digest point to the self-built controller
+---
+ charts/ingress-nginx/Chart.yaml               |   6 +-
+ charts/ingress-nginx/values.yaml              |  11 +-
+ images/nginx/rootfs/build.sh                  |   2 +-
+ ...19_nginx-1.27.1-log_escape_non_ascii.patch | 117 ------------------
+ .../28_nginx-1.27.1-CVE-2025-23419.patch      |  87 -------------
+ 5 files changed, 11 insertions(+), 212 deletions(-)
+ delete mode 100644 images/nginx/rootfs/patches/19_nginx-1.27.1-log_escape_non_ascii.patch
+ delete mode 100644 images/nginx/rootfs/patches/28_nginx-1.27.1-CVE-2025-23419.patch
+
+diff --git a/charts/ingress-nginx/Chart.yaml b/charts/ingress-nginx/Chart.yaml
+index 347c573..62a5095 100644
+--- a/charts/ingress-nginx/Chart.yaml
++++ b/charts/ingress-nginx/Chart.yaml
+@@ -1,7 +1,7 @@
+ annotations:
+   artifacthub.io/changes: |
+-    - Update Ingress-Nginx version controller-v1.15.1
+-  artifacthub.io/prerelease: "false"
++    - Custom build of ingress-nginx controller-v1.15.1 with nginx 1.30.7 (CVE-2026-123007 and others)
++  artifacthub.io/prerelease: "true"
+ apiVersion: v2
+ appVersion: 1.15.1
+ description: Ingress controller for Kubernetes using NGINX as a reverse proxy and
+@@ -20,4 +20,4 @@ maintainers:
+ name: ingress-nginx
+ sources:
+ - https://github.com/kubernetes/ingress-nginx
+-version: 4.15.1
++version: 4.15.1-nginx1.30.7.1
+diff --git a/charts/ingress-nginx/values.yaml b/charts/ingress-nginx/values.yaml
+index 70679fe..79f0d83 100644
+--- a/charts/ingress-nginx/values.yaml
++++ b/charts/ingress-nginx/values.yaml
+@@ -25,14 +25,17 @@ controller:
+   image:
+     ## Keep false as default for now!
+     chroot: false
+-    # registry: registry.k8s.io
++    # -- CUSTOM BUILD: registry that hosts the self-built controller image (nginx 1.30.7).
++    # Must be overridden at install time, e.g. --set controller.image.registry=harbor.example.com
++    registry: registry.example.local
+     image: ingress-nginx/controller
+     ## for backwards compatibility consider setting the full image url via the repository value below
+     ## use *either* current default registry/image or repository format or installing chart by providing the values.yaml will fail
+     ## repository:
+-    tag: "v1.15.1"
+-    digest: sha256:594ceea76b01c592858f803f9ff4d2cb40542cae2060410b2c95f75907d659e1
+-    digestChroot: sha256:af31d00c9d82c612896b380a9003bd36843b7647b98e4588251c66325317bc72
++    tag: "v1.15.1-nginx1.30.7-r1"
++    # -- CUSTOM BUILD: pin by digest after pushing (sha256:...). Empty = pull by tag only.
++    digest: ""
++    digestChroot: ""
+     pullPolicy: IfNotPresent
+     runAsNonRoot: true
+     # -- This value must not be changed using the official image.
+diff --git a/images/nginx/rootfs/build.sh b/images/nginx/rootfs/build.sh
+index bdf6eb0..35abf91 100755
+--- a/images/nginx/rootfs/build.sh
++++ b/images/nginx/rootfs/build.sh
+@@ -18,7 +18,7 @@ set -o errexit
+ set -o nounset
+ set -o pipefail
+ 
+-export NGINX_VERSION=1.27.1
++export NGINX_VERSION=1.30.7
+ 
+ # Check for recent changes: https://github.com/vision5/ngx_devel_kit/compare/v0.3.3...master
+ export NDK_VERSION=v0.3.3
+diff --git a/images/nginx/rootfs/patches/19_nginx-1.27.1-log_escape_non_ascii.patch b/images/nginx/rootfs/patches/19_nginx-1.27.1-log_escape_non_ascii.patch
+deleted file mode 100644
+index bea6e52..0000000
+--- a/images/nginx/rootfs/patches/19_nginx-1.27.1-log_escape_non_ascii.patch
++++ /dev/null
+@@ -1,117 +0,0 @@
+-diff --git a/src/http/modules/ngx_http_log_module.c b/src/http/modules/ngx_http_log_module.c
+-index 917ed55f..b769dfd3 100644
+---- a/src/http/modules/ngx_http_log_module.c
+-+++ b/src/http/modules/ngx_http_log_module.c
+-@@ -79,6 +79,8 @@ typedef struct {
+-     time_t                      open_file_cache_valid;
+-     ngx_uint_t                  open_file_cache_min_uses;
+- 
+-+    ngx_flag_t                  escape_non_ascii;
+-+
+-     ngx_uint_t                  off;        /* unsigned  off:1 */
+- } ngx_http_log_loc_conf_t;
+- 
+-@@ -131,7 +133,8 @@ static size_t ngx_http_log_variable_getlen(ngx_http_request_t *r,
+-     uintptr_t data);
+- static u_char *ngx_http_log_variable(ngx_http_request_t *r, u_char *buf,
+-     ngx_http_log_op_t *op);
+--static uintptr_t ngx_http_log_escape(u_char *dst, u_char *src, size_t size);
+-+static uintptr_t ngx_http_log_escape(ngx_http_log_loc_conf_t *lcf, u_char *dst,
+-+    u_char *src, size_t size);
+- static size_t ngx_http_log_json_variable_getlen(ngx_http_request_t *r,
+-     uintptr_t data);
+- static u_char *ngx_http_log_json_variable(ngx_http_request_t *r, u_char *buf,
+-@@ -177,6 +180,13 @@ static ngx_command_t  ngx_http_log_commands[] = {
+-       0,
+-       NULL },
+- 
+-+    { ngx_string("log_escape_non_ascii"),
+-+      NGX_HTTP_MAIN_CONF|NGX_HTTP_SRV_CONF|NGX_HTTP_LOC_CONF|NGX_CONF_FLAG,
+-+      ngx_conf_set_flag_slot,
+-+      NGX_HTTP_LOC_CONF_OFFSET,
+-+      offsetof(ngx_http_log_loc_conf_t, escape_non_ascii),
+-+      NULL },
+-+
+-       ngx_null_command
+- };
+- 
+-@@ -935,6 +945,7 @@ static size_t
+- ngx_http_log_variable_getlen(ngx_http_request_t *r, uintptr_t data)
+- {
+-     uintptr_t                   len;
+-+    ngx_http_log_loc_conf_t    *lcf;
+-     ngx_http_variable_value_t  *value;
+- 
+-     value = ngx_http_get_indexed_variable(r, data);
+-@@ -943,7 +954,9 @@ ngx_http_log_variable_getlen(ngx_http_request_t *r, uintptr_t data)
+-         return 1;
+-     }
+- 
+--    len = ngx_http_log_escape(NULL, value->data, value->len);
+-+    lcf = ngx_http_get_module_loc_conf(r, ngx_http_log_module);
+-+
+-+    len = ngx_http_log_escape(lcf, NULL, value->data, value->len);
+- 
+-     value->escape = len ? 1 : 0;
+- 
+-@@ -954,6 +967,7 @@ ngx_http_log_variable_getlen(ngx_http_request_t *r, uintptr_t data)
+- static u_char *
+- ngx_http_log_variable(ngx_http_request_t *r, u_char *buf, ngx_http_log_op_t *op)
+- {
+-+    ngx_http_log_loc_conf_t    *lcf;
+-     ngx_http_variable_value_t  *value;
+- 
+-     value = ngx_http_get_indexed_variable(r, op->data);
+-@@ -967,16 +981,18 @@ ngx_http_log_variable(ngx_http_request_t *r, u_char *buf, ngx_http_log_op_t *op)
+-         return ngx_cpymem(buf, value->data, value->len);
+- 
+-     } else {
+--        return (u_char *) ngx_http_log_escape(buf, value->data, value->len);
+-+        lcf = ngx_http_get_module_loc_conf(r, ngx_http_log_module);
+-+        return (u_char *) ngx_http_log_escape(lcf, buf, value->data, value->len);
+-     }
+- }
+- 
+- 
+- static uintptr_t
+--ngx_http_log_escape(u_char *dst, u_char *src, size_t size)
+-+ngx_http_log_escape(ngx_http_log_loc_conf_t *lcf, u_char *dst, u_char *src,
+-+    size_t size)
+- {
+--    ngx_uint_t      n;
+--    static u_char   hex[] = "0123456789ABCDEF";
+-+    ngx_uint_t                   n;
+-+    static u_char                hex[] = "0123456789ABCDEF";
+- 
+-     static uint32_t   escape[] = {
+-         0xffffffff, /* 1111 1111 1111 1111  1111 1111 1111 1111 */
+-@@ -996,6 +1012,12 @@ ngx_http_log_escape(u_char *dst, u_char *src, size_t size)
+-         0xffffffff, /* 1111 1111 1111 1111  1111 1111 1111 1111 */
+-     };
+- 
+-+    if (lcf->escape_non_ascii) {
+-+        ngx_memset(&escape[4], 0xff, sizeof(uint32_t) * 4);
+-+
+-+    } else {
+-+        ngx_memzero(&escape[4], sizeof(uint32_t) * 4);
+-+    }
+- 
+-     if (dst == NULL) {
+- 
+-@@ -1120,6 +1142,7 @@ ngx_http_log_create_loc_conf(ngx_conf_t *cf)
+-     }
+- 
+-     conf->open_file_cache = NGX_CONF_UNSET_PTR;
+-+    conf->escape_non_ascii = NGX_CONF_UNSET;
+- 
+-     return conf;
+- }
+-@@ -1135,6 +1158,8 @@ ngx_http_log_merge_loc_conf(ngx_conf_t *cf, void *parent, void *child)
+-     ngx_http_log_fmt_t        *fmt;
+-     ngx_http_log_main_conf_t  *lmcf;
+- 
+-+    ngx_conf_merge_value(conf->escape_non_ascii, prev->escape_non_ascii, 1);
+-+
+-     if (conf->open_file_cache == NGX_CONF_UNSET_PTR) {
+- 
+-         conf->open_file_cache = prev->open_file_cache;
+diff --git a/images/nginx/rootfs/patches/28_nginx-1.27.1-CVE-2025-23419.patch b/images/nginx/rootfs/patches/28_nginx-1.27.1-CVE-2025-23419.patch
+deleted file mode 100644
+index dc692bf..0000000
+--- a/images/nginx/rootfs/patches/28_nginx-1.27.1-CVE-2025-23419.patch
++++ /dev/null
+@@ -1,87 +0,0 @@
+-diff --git a/src/http/ngx_http_request.c b/src/http/ngx_http_request.c
+-index 3cca57cf5..9593b7fb5 100644
+---- a/src/http/ngx_http_request.c
+-+++ b/src/http/ngx_http_request.c
+-@@ -932,6 +932,31 @@ ngx_http_ssl_servername(ngx_ssl_conn_t *ssl_conn, int *ad, void *arg)
+-         goto done;
+-     }
+- 
+-+    sscf = ngx_http_get_module_srv_conf(cscf->ctx, ngx_http_ssl_module);
+-+
+-+#if (defined TLS1_3_VERSION                                                   \
+-+     && !defined LIBRESSL_VERSION_NUMBER && !defined OPENSSL_IS_BORINGSSL)
+-+
+-+    /*
+-+     * SSL_SESSION_get0_hostname() is only available in OpenSSL 1.1.1+,
+-+     * but servername being negotiated in every TLSv1.3 handshake
+-+     * is only returned in OpenSSL 1.1.1+ as well
+-+     */
+-+
+-+    if (sscf->verify) {
+-+        const char  *hostname;
+-+
+-+        hostname = SSL_SESSION_get0_hostname(SSL_get0_session(ssl_conn));
+-+
+-+        if (hostname != NULL && ngx_strcmp(hostname, servername) != 0) {
+-+            c->ssl->handshake_rejected = 1;
+-+            *ad = SSL_AD_ACCESS_DENIED;
+-+            return SSL_TLSEXT_ERR_ALERT_FATAL;
+-+        }
+-+    }
+-+
+-+#endif
+-+
+-     hc->ssl_servername = ngx_palloc(c->pool, sizeof(ngx_str_t));
+-     if (hc->ssl_servername == NULL) {
+-         goto error;
+-@@ -945,8 +970,6 @@ ngx_http_ssl_servername(ngx_ssl_conn_t *ssl_conn, int *ad, void *arg)
+- 
+-     ngx_set_connection_log(c, clcf->error_log);
+- 
+--    sscf = ngx_http_get_module_srv_conf(hc->conf_ctx, ngx_http_ssl_module);
+--
+-     c->ssl->buffer_size = sscf->buffer_size;
+- 
+-     if (sscf->ssl.ctx) {
+-diff --git a/src/stream/ngx_stream_ssl_module.c b/src/stream/ngx_stream_ssl_module.c
+-index ba444776a..6dee106de 100644
+---- a/src/stream/ngx_stream_ssl_module.c
+-+++ b/src/stream/ngx_stream_ssl_module.c
+-@@ -521,12 +521,35 @@ ngx_stream_ssl_servername(ngx_ssl_conn_t *ssl_conn, int *ad, void *arg)
+-         goto done;
+-     }
+- 
+-+    sscf = ngx_stream_get_module_srv_conf(cscf->ctx, ngx_stream_ssl_module);
+-+
+-+#if (defined TLS1_3_VERSION                                                   \
+-+     && !defined LIBRESSL_VERSION_NUMBER && !defined OPENSSL_IS_BORINGSSL)
+-+
+-+    /*
+-+     * SSL_SESSION_get0_hostname() is only available in OpenSSL 1.1.1+,
+-+     * but servername being negotiated in every TLSv1.3 handshake
+-+     * is only returned in OpenSSL 1.1.1+ as well
+-+     */
+-+
+-+    if (sscf->verify) {
+-+        const char  *hostname;
+-+
+-+        hostname = SSL_SESSION_get0_hostname(SSL_get0_session(ssl_conn));
+-+
+-+        if (hostname != NULL && ngx_strcmp(hostname, servername) != 0) {
+-+            c->ssl->handshake_rejected = 1;
+-+            *ad = SSL_AD_ACCESS_DENIED;
+-+            return SSL_TLSEXT_ERR_ALERT_FATAL;
+-+        }
+-+    }
+-+
+-+#endif
+-+
+-     s->srv_conf = cscf->ctx->srv_conf;
+- 
+-     ngx_set_connection_log(c, cscf->error_log);
+- 
+--    sscf = ngx_stream_get_module_srv_conf(s, ngx_stream_ssl_module);
+--
+-     if (sscf->ssl.ctx) {
+-         if (SSL_set_SSL_CTX(ssl_conn, sscf->ssl.ctx) == NULL) {
+-             goto error;
+-- 
+2.54.0 (Apple Git-157)
+
